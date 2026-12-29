@@ -42,5 +42,5 @@ SEO hub skill with two reference deep-dives: UX/UI SEO (design decisions that im
 
 ## Notes
 
-- The skill was rewritten for Kimi Code CLI; it uses the harness's `WebSearch` / `FetchURL` tools and relative paths.
+- The skill uses the harness's `WebSearch` / `FetchURL` tools and relative paths.
 - The two reference files are unchanged except for the verification-tool substitution.

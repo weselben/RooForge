@@ -8,7 +8,7 @@ A curated set of AI agent **skills** for orchestrating large efforts on an issue
 
 The repo has two layers:
 
-- **`skills/`** — 35 vendor-agnostic skills an agent loads mid-session. Communication skills (caveman, ste100, conventional-commits) govern all text. Orchestrator skills (forge, forge-flow, loops) drive the session. Planning skills (wayfinder, grilling, prototype, deep-research, planning-and-task-breakdown, domain-modeling) shape the map. Execution skills (using-git-worktrees, subagent-driven-development, dispatching-parallel-agents, finishing-a-development-branch, verification-before-completion, pr-review, pr-resolve, creating-pull-requests) build the code. Bootstrap skills (forge-init, forge-setup, forge-docs, forge-cleanup) maintain the repo itself. Sidecar skills (`12-factor-app`, `kiss-principle`, `frontend-design`, `forge-tailwindcss-conventions`, `forge-eu-accessibility`, `forge-seo`) ride alongside — domain conventions loaded when the task touches them.
+- **`skills/`** — two harness trees, one skill set each: `skills/claude/` (authored against Claude Code) and `skills/codex/` (authored against OpenAI Codex). Both trees carry the same 54 skills — communication skills (caveman, ste100, conventional-commits) govern all text, orchestrator skills (forge, forge-flow, loops) drive the session, planning skills (wayfinder, grilling, prototype, deep-research, planning-and-task-breakdown, domain-modeling) shape the map, execution skills (using-git-worktrees, subagent-driven-development, dispatching-parallel-agents, finishing-a-development-branch, verification-before-completion, pr-review, pr-resolve, creating-pull-requests) build the code, bootstrap skills (forge-init, forge-setup, forge-docs, forge-cleanup) maintain the repo itself, and sidecar skills (`12-factor-app`, `kiss-principle`, `frontend-design`, `forge-tailwindcss-conventions`, `forge-eu-accessibility`, `forge-seo`) ride alongside. Every tree prefers **T3 Code MCP tools** where they add leverage (delegation, PR lifecycle, issues, scheduling, handoff) and falls back to native tooling when T3 is unavailable. Every `SKILL.md` carries `source` and `license` frontmatter; upstream licenses live in each tree's `licenses/`.
 - **`docs/`** — convention scaffolding for the artefacts the agent produces: ADRs in `docs/adr/`, system designs in `docs/system-design/`, how-to guides in `docs/guides/`, deep research artifacts in `docs/dev/agents/`. RFC-style decisions live as wayfinder tickets on the tracker, not as docs files.
 
 ---
@@ -33,11 +33,11 @@ Counts cover prompt text only. They exclude tool schemas, chat framing, and harn
 Copy this prompt into a new agent session:
 
 ```text
-Download the forge-setup skill from https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-setup/SKILL.md.
+Download the forge-setup skill from https://raw.githubusercontent.com/weselben/Rooforge/main/skills/forge-setup/SKILL.md.
 
 Install it at `<harness-config-dir>/skills/forge-setup/SKILL.md`. If no harness-specific skill directory exists, install it at `~/.agents/skills/forge-setup/SKILL.md`.
 
-Load the skill and follow its procedure exactly. Use a temporary clone for discovery and patches. Ask before changing my harness configuration.
+Load the skill and follow its procedure exactly. It identifies the running harness, picks the matching tree (`skills/claude` for Claude Code, `skills/codex` for Codex), and installs it. Use a temporary clone for discovery and patches. Ask before changing my harness configuration.
 ```
 
 After forge-setup completes, invoke `forge-init` by name once per repo. `forge-init` is user-invoked. Then start working with a prompt like "work on the next ticket" or "let's continue the auth refactor". The always-loaded `forge` skill invokes `forge-flow` and runs the full flow.
@@ -52,17 +52,17 @@ The skills in this repo have the following external dependencies. Ensure these a
 |-------|-------------------------------|
 | **forge**, **forge-flow**, **wayfinder**, **git-issue-tracker**, **creating-pull-requests**, **pr-review**, **pr-resolve**, **finishing-a-development-branch** | `gh` (GitHub CLI, ≥2.0), authenticated (`gh auth status`) |
 | **forge-init**, **wayfinder** | `gh` + `gh api` (label creation, sub-issue wiring) |
-| **loops**, **pr-review**, **pr-resolve** | `bash` (POSIX), `kimi -p` (or harness equivalent after forge-setup) |
+| **loops**, **pr-review**, **pr-resolve** | `bash` (POSIX) + the harness CLI's headless mode (`claude -p` / `codex exec`) for the standalone loop |
 | **using-git-worktrees**, **subagent-driven-development**, **finishing-a-development-branch** | `git` (≥2.20 for `git worktree`), project test runner (`npm test` / `cargo test` / `pytest` / `go test ./...`) |
 | **using-git-worktrees** | Project package manager if `package.json` exists (`npm`/`pnpm`/`yarn`) |
 | **deep-research** | Web search capability (harness tool or `curl` + `jq` for API fallback) |
 | **forge-eu-accessibility**, **forge-seo** | Web search + URL fetch capability (e.g. `WebSearch` / `FetchURL`) for live legal / standards verification |
-| **dispatching-parallel-agents**, **subagent-driven-development** | Harness subagent API (`AgentSwarm`, `Agent`, `run_in_background`, `subagent_type: coder/explore/plan`) — **adapted by forge-setup** |
-| **forge-flow** | Harness goal API (`CreateGoal`) or file fallback (`GOAL.md`) — **adapted by forge-setup** |
-| **planning-and-task-breakdown**, **forge** | Harness plan mode (`EnterPlanMode`/`ExitPlanMode`) — **adapted by forge-setup** |
+| **dispatching-parallel-agents**, **subagent-driven-development** | Harness subagent API (`Agent` on Claude Code, `spawn_agent` on Codex) — native in the matching tree |
+| **forge-flow** | Harness goal/issue linking (`link_issue`, `create_goal`) or file fallback (`GOAL.md`) — native in the matching tree |
+| **planning-and-task-breakdown**, **forge** | Harness plan mode — native in the matching tree |
 | **caveman**, **caveman-commit**, **caveman-review**, **ste100**, **conventional-commits**, **grilling**, **prototype**, **domain-modeling**, **verification-before-completion**, **resolving-merge-conflicts**, **use-git-identity**, **forge-init**, **forge-docs**, **forge-cleanup**, **forge-setup**, **12-factor-app**, **kiss-principle**, **frontend-design**, **forge-tailwindcss-conventions** | No external tools (pure prompt contracts) |
 
-> **Note:** Skills marked **adapted by forge-setup** reference Kimi-specific machinery (`CreateGoal`, `EnterPlanMode`, `AgentSwarm`, `kimi -p`). The `forge-setup` skill (run once after cloning on a non-Kimi harness) discovers and patches these to the harness's equivalents. Until forge-setup runs, those skills will reference unavailable Kimi APIs.
+> **Note:** The harness trees are pre-adapted — `skills/claude` speaks Claude Code natively (the `Agent` tool, plan mode, `claude -p` loops), `skills/codex` speaks Codex natively (`spawn_agent`, `update_plan`, `codex exec` loops). `forge-setup` is only needed for other harnesses or after a harness upgrade: it discovers drifted references and patches them with minimal diffs.
 
 ---
 
@@ -247,7 +247,7 @@ flowchart LR
 
 ### 5. Review — PR Draft → Review → Resolve Loop
 
-After squash commits land, **`creating-pull-requests`** drafts the PR with **`ste100`** prose (draft mode, AI disclosure). **`verification-before-completion`** re-runs the full suite on the merged feat branch. **`pr-review`** runs in a worktree, drives a `kimi -p` loop via **`loops`**, and posts ONE review under the authenticated user's identity in **`caveman-review`** format. If findings come back 🔴 or 🟡, **`pr-resolve`** consumes them: one resolver per finding group, each in its own worktree off the PR head, commits under **`use-git-identity`**, pushes, replies in each review thread, and re-runs `pr-review`. The loop ends when no 🔴/🟡 findings remain.
+After squash commits land, **`creating-pull-requests`** drafts the PR with **`ste100`** prose (draft mode, AI disclosure). **`verification-before-completion`** re-runs the full suite on the merged feat branch. **`pr-review`** runs in a worktree, prefers T3 Code delegation, and otherwise drives a `claude -p` / `codex exec` loop via **`loops`**, posting ONE review under the authenticated user's identity in **`caveman-review`** format. If findings come back 🔴 or 🟡, **`pr-resolve`** consumes them: one resolver per finding group, each in its own worktree off the PR head, commits under **`use-git-identity`**, pushes, replies in each review thread, and re-runs `pr-review`. The loop ends when no 🔴/🟡 findings remain.
 
 ```mermaid
 flowchart LR
@@ -295,41 +295,41 @@ Each forge step emits concrete files. The table below shows what gets written wh
 
 | Skill | Purpose | Load | Source | Guide |
 |-------|---------|------|--------|-------|
-| [`skills/forge/SKILL.md`](skills/forge/SKILL.md) | Session-start orchestrator: map → resolve → plan → work → verify → review → resolve | **always** | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge/SKILL.md) | [`docs/guides/forge.md`](docs/guides/forge.md) |
-| [`skills/forge-flow/SKILL.md`](skills/forge-flow/SKILL.md) | Session bootstrap: feat branch from main, harness goal, hand off to forge step 1 | **always** | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-flow/SKILL.md) | [`docs/guides/forge-flow.md`](docs/guides/forge-flow.md) |
-| [`skills/forge-init/SKILL.md`](skills/forge-init/SKILL.md) | Bootstrap a repo to be forge-ready: AGENTS.md contract, grilling for repo-specifics | one-shot | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-init/SKILL.md) | [`docs/guides/forge-init.md`](docs/guides/forge-init.md) |
-| [`skills/forge-setup/SKILL.md`](skills/forge-setup/SKILL.md) | One-shot harness adaptation: discover non-agnostic references, research the running harness's equivalent, patch with minimal diffs | one-shot | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-setup/SKILL.md) | [`docs/guides/forge-setup.md`](docs/guides/forge-setup.md) |
-| [`skills/forge-docs/SKILL.md`](skills/forge-docs/SKILL.md) | Maintain the docs directory — structure, update rules, index files, ADR mandate | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-docs/SKILL.md) | [`docs/guides/forge-docs.md`](docs/guides/forge-docs.md) |
-| [`skills/forge-cleanup/SKILL.md`](skills/forge-cleanup/SKILL.md) | Remove stale forge artefacts — scratch files, worktrees, uncommitted changes, local branches | one-shot | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-cleanup/SKILL.md) | [`docs/guides/forge-cleanup.md`](docs/guides/forge-cleanup.md) |
-| [`skills/wayfinder/SKILL.md`](skills/wayfinder/SKILL.md) | Plan a huge effort as a shared map of decision tickets on the issue tracker | **always** | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/wayfinder/SKILL.md) | [`docs/guides/wayfinder.md`](docs/guides/wayfinder.md) |
-| [`skills/caveman/SKILL.md`](skills/caveman/SKILL.md) | Ultra-compressed chat replies — drop articles/filler, keep technical accuracy | **always** | [JuliusBrussee/caveman](https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills/caveman/SKILL.md) | [`docs/guides/caveman.md`](docs/guides/caveman.md) |
-| [`skills/grilling/SKILL.md`](skills/grilling/SKILL.md) | Grill the user relentlessly — design-tree frontier, max 4 questions per wave | on-demand | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/grilling/SKILL.md) | [`docs/guides/grilling.md`](docs/guides/grilling.md) |
-| [`skills/prototype/SKILL.md`](skills/prototype/SKILL.md) | Build a throwaway prototype to answer a design question | on-demand | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/prototype/SKILL.md) | [`docs/guides/prototype.md`](docs/guides/prototype.md) |
-| [`skills/deep-research/SKILL.md`](skills/deep-research/SKILL.md) | Exhaustive evidence-based research — 10+ iteration search loop, markdown-native reports | on-demand | [MoweME](https://github.com/MoweME) (origin: kimi.com web UI) | [`docs/guides/deep-research.md`](docs/guides/deep-research.md) |
-| [`skills/domain-modeling/SKILL.md`](skills/domain-modeling/SKILL.md) | Build and sharpen the domain model: CONTEXT.md glossary + ADRs in `docs/adr/` | on-demand | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/domain-modeling/SKILL.md) | [`docs/guides/domain-modeling.md`](docs/guides/domain-modeling.md) |
-| [`skills/git-issue-tracker/SKILL.md`](skills/git-issue-tracker/SKILL.md) | Wrap the GitHub API for issue/sub-issue/dependency operations used by wayfinder | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/git-issue-tracker/SKILL.md) | [`docs/guides/git-issue-tracker.md`](docs/guides/git-issue-tracker.md) |
-| [`skills/planning-and-task-breakdown/SKILL.md`](skills/planning-and-task-breakdown/SKILL.md) | Break a spec into ordered, implementable tasks with parallel work identified | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/planning-and-task-breakdown/SKILL.md) | [`docs/guides/planning-and-task-breakdown.md`](docs/guides/planning-and-task-breakdown.md) |
-| [`skills/using-git-worktrees/SKILL.md`](skills/using-git-worktrees/SKILL.md) | Create one worktree per task, commits inside, cleanup by coordinator | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/using-git-worktrees/SKILL.md) | [`docs/guides/using-git-worktrees.md`](docs/guides/using-git-worktrees.md) |
-| [`skills/dispatching-parallel-agents/SKILL.md`](skills/dispatching-parallel-agents/SKILL.md) | AgentSwarm mechanics: dispatch up to 10 parallel subagents via `{{item}}` prompt template | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/dispatching-parallel-agents/SKILL.md) | [`docs/guides/dispatching-parallel-agents.md`](docs/guides/dispatching-parallel-agents.md) |
-| [`skills/subagent-driven-development/SKILL.md`](skills/subagent-driven-development/SKILL.md) | Coordinator dispatch → per-task review → fix loop → integrate. One worktree per task | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/subagent-driven-development/SKILL.md) | [`docs/guides/subagent-driven-development.md`](docs/guides/subagent-driven-development.md) |
-| [`skills/finishing-a-development-branch/SKILL.md`](skills/finishing-a-development-branch/SKILL.md) | Push + PR creation path; merge conflicts load `resolving-merge-conflicts` | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/finishing-a-development-branch/SKILL.md) | [`docs/guides/finishing-a-development-branch.md`](docs/guides/finishing-a-development-branch.md) |
-| [`skills/verification-before-completion/SKILL.md`](skills/verification-before-completion/SKILL.md) | Iron Law: NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/verification-before-completion/SKILL.md) | [`docs/guides/verification-before-completion.md`](docs/guides/verification-before-completion.md) |
-| [`skills/pr-review/SKILL.md`](skills/pr-review/SKILL.md) | Validate → review loop → post ONE review (caveman-review findings) inside a worktree | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/pr-review/SKILL.md) | [`docs/guides/pr-review.md`](docs/guides/pr-review.md) |
-| [`skills/pr-resolve/SKILL.md`](skills/pr-resolve/SKILL.md) | Findings → fix → push → thread replies (loop until no 🔴/🟡) | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/pr-resolve/SKILL.md) | [`docs/guides/pr-resolve.md`](docs/guides/pr-resolve.md) |
-| [`skills/loops/SKILL.md`](skills/loops/SKILL.md) | Shell framework: render prompt template, cavemanize, drive `kimi -p` until DONE:/BLOCKED: | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/loops/SKILL.md) | [`docs/guides/loops.md`](docs/guides/loops.md) |
-| [`skills/creating-pull-requests/SKILL.md`](skills/creating-pull-requests/SKILL.md) | Size-gated PR descriptions with mandatory Conventional Commit title and AI disclosure (prose per `ste100`) | on-demand | [tdhopper/dotfiles2.0](https://raw.githubusercontent.com/tdhopper/dotfiles2.0/master/.claude/skills/creating-pull-requests/SKILL.md) | [`docs/guides/creating-pull-requests.md`](docs/guides/creating-pull-requests.md) |
-| [`skills/caveman-review/SKILL.md`](skills/caveman-review/SKILL.md) | Ultra-compressed code review comments: location, problem, fix — one line per finding | on-demand | [JuliusBrussee/caveman](https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills/caveman-review/SKILL.md) | [`docs/guides/caveman-review.md`](docs/guides/caveman-review.md) |
-| [`skills/ste100/SKILL.md`](skills/ste100/SKILL.md) | Write human-facing text in ASD-STE100 Simplified Technical English | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/ste100/SKILL.md) | [`docs/guides/ste100.md`](docs/guides/ste100.md) |
-| [`skills/caveman-commit/SKILL.md`](skills/caveman-commit/SKILL.md) | Ultra-compressed commit messages in Conventional Commits format | on-demand | [JuliusBrussee/caveman](https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills/caveman-commit/SKILL.md) | [`docs/guides/caveman-commit.md`](docs/guides/caveman-commit.md) |
-| [`skills/conventional-commits/SKILL.md`](skills/conventional-commits/SKILL.md) | Conventional Commits v1.0.0 spec — type→SemVer table | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/conventional-commits/SKILL.md) | [`docs/guides/conventional-commits.md`](docs/guides/conventional-commits.md) |
-| [`skills/use-git-identity/SKILL.md`](skills/use-git-identity/SKILL.md) | Set git identity (weselben/rooforge) before any commit/amend/rebase | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/use-git-identity/SKILL.md) | [`docs/guides/use-git-identity.md`](docs/guides/use-git-identity.md) |
-| [`skills/resolving-merge-conflicts/SKILL.md`](skills/resolving-merge-conflicts/SKILL.md) | Resolve git merge/rebase conflicts; multi-branch conflicts delegate to SDD | on-demand | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/resolving-merge-conflicts/SKILL.md) | [`docs/guides/resolving-merge-conflicts.md`](docs/guides/resolving-merge-conflicts.md) |
-| [`skills/12-factor-app/SKILL.md`](skills/12-factor-app/SKILL.md) | SaaS / cloud-native design and review against the 12-Factor methodology and modern extensions | on-demand | [12factor.net](https://12factor.net/) | [`docs/guides/12-factor-app.md`](docs/guides/12-factor-app.md) |
-| [`skills/kiss-principle/SKILL.md`](skills/kiss-principle/SKILL.md) | Simplicity guardrails — over-engineering, premature abstraction, accidental complexity | on-demand | [Wikipedia](https://en.wikipedia.org/wiki/KISS_principle) | [`docs/guides/kiss-principle.md`](docs/guides/kiss-principle.md) |
-| [`skills/frontend-design/SKILL.md`](skills/frontend-design/SKILL.md) | Distinctive, intentional visual design — typography, palette, layout, anti-templated defaults | on-demand | [anthropics/skills](https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md) | [`docs/guides/frontend-design.md`](docs/guides/frontend-design.md) |
-| [`skills/forge-tailwindcss-conventions/SKILL.md`](skills/forge-tailwindcss-conventions/SKILL.md) | Tailwind CSS v4 conventions — CSS-first, utility-first, class ordering, framework patterns | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-tailwindcss-conventions/SKILL.md) | [`docs/guides/forge-tailwindcss-conventions.md`](docs/guides/forge-tailwindcss-conventions.md) |
-| [`skills/forge-eu-accessibility/SKILL.md`](skills/forge-eu-accessibility/SKILL.md) | EU accessibility compliance — BFSG/EAA scope, WCAG 2.1 AA baseline, penalties, live verification | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-eu-accessibility/SKILL.md) | [`docs/guides/forge-eu-accessibility.md`](docs/guides/forge-eu-accessibility.md) |
-| [`skills/forge-seo/SKILL.md`](skills/forge-seo/SKILL.md) | SEO hub — UX/UI and Technical deep-dives (Core Web Vitals, sitemaps, structured data, rendering) | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-seo/SKILL.md) | [`docs/guides/forge-seo.md`](docs/guides/forge-seo.md) |
+| [`skills/forge/SKILL.md`](skills/claude/skills/forge/SKILL.md) | Session-start orchestrator: map → resolve → plan → work → verify → review → resolve | **always** | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge/SKILL.md) | [`docs/guides/forge.md`](docs/guides/forge.md) |
+| [`skills/forge-flow/SKILL.md`](skills/claude/skills/forge-flow/SKILL.md) | Session bootstrap: feat branch from main, harness goal, hand off to forge step 1 | **always** | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-flow/SKILL.md) | [`docs/guides/forge-flow.md`](docs/guides/forge-flow.md) |
+| [`skills/forge-init/SKILL.md`](skills/claude/skills/forge-init/SKILL.md) | Bootstrap a repo to be forge-ready: AGENTS.md contract, grilling for repo-specifics | one-shot | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-init/SKILL.md) | [`docs/guides/forge-init.md`](docs/guides/forge-init.md) |
+| [`skills/forge-setup/SKILL.md`](skills/claude/skills/forge-setup/SKILL.md) | One-shot harness adaptation: discover non-agnostic references, research the running harness's equivalent, patch with minimal diffs | one-shot | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-setup/SKILL.md) | [`docs/guides/forge-setup.md`](docs/guides/forge-setup.md) |
+| [`skills/forge-docs/SKILL.md`](skills/claude/skills/forge-docs/SKILL.md) | Maintain the docs directory — structure, update rules, index files, ADR mandate | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-docs/SKILL.md) | [`docs/guides/forge-docs.md`](docs/guides/forge-docs.md) |
+| [`skills/forge-cleanup/SKILL.md`](skills/claude/skills/forge-cleanup/SKILL.md) | Remove stale forge artefacts — scratch files, worktrees, uncommitted changes, local branches | one-shot | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-cleanup/SKILL.md) | [`docs/guides/forge-cleanup.md`](docs/guides/forge-cleanup.md) |
+| [`skills/wayfinder/SKILL.md`](skills/claude/skills/wayfinder/SKILL.md) | Plan a huge effort as a shared map of decision tickets on the issue tracker | **always** | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/wayfinder/SKILL.md) | [`docs/guides/wayfinder.md`](docs/guides/wayfinder.md) |
+| [`skills/caveman/SKILL.md`](skills/claude/skills/caveman/SKILL.md) | Ultra-compressed chat replies — drop articles/filler, keep technical accuracy | **always** | [JuliusBrussee/caveman](https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills/caveman/SKILL.md) | [`docs/guides/caveman.md`](docs/guides/caveman.md) |
+| [`skills/grilling/SKILL.md`](skills/claude/skills/grilling/SKILL.md) | Grill the user relentlessly — design-tree frontier, max 4 questions per wave | on-demand | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/grilling/SKILL.md) | [`docs/guides/grilling.md`](docs/guides/grilling.md) |
+| [`skills/prototype/SKILL.md`](skills/claude/skills/prototype/SKILL.md) | Build a throwaway prototype to answer a design question | on-demand | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/prototype/SKILL.md) | [`docs/guides/prototype.md`](docs/guides/prototype.md) |
+| [`skills/deep-research/SKILL.md`](skills/claude/skills/deep-research/SKILL.md) | Exhaustive evidence-based research — 10+ iteration search loop, markdown-native reports | on-demand | [MoweME](https://github.com/MoweME) | [`docs/guides/deep-research.md`](docs/guides/deep-research.md) |
+| [`skills/domain-modeling/SKILL.md`](skills/claude/skills/domain-modeling/SKILL.md) | Build and sharpen the domain model: CONTEXT.md glossary + ADRs in `docs/adr/` | on-demand | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/domain-modeling/SKILL.md) | [`docs/guides/domain-modeling.md`](docs/guides/domain-modeling.md) |
+| [`skills/git-issue-tracker/SKILL.md`](skills/claude/skills/git-issue-tracker/SKILL.md) | Wrap the GitHub API for issue/sub-issue/dependency operations used by wayfinder | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/git-issue-tracker/SKILL.md) | [`docs/guides/git-issue-tracker.md`](docs/guides/git-issue-tracker.md) |
+| [`skills/planning-and-task-breakdown/SKILL.md`](skills/claude/skills/planning-and-task-breakdown/SKILL.md) | Break a spec into ordered, implementable tasks with parallel work identified | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/planning-and-task-breakdown/SKILL.md) | [`docs/guides/planning-and-task-breakdown.md`](docs/guides/planning-and-task-breakdown.md) |
+| [`skills/using-git-worktrees/SKILL.md`](skills/claude/skills/using-git-worktrees/SKILL.md) | Create one worktree per task, commits inside, cleanup by coordinator | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/using-git-worktrees/SKILL.md) | [`docs/guides/using-git-worktrees.md`](docs/guides/using-git-worktrees.md) |
+| [`skills/dispatching-parallel-agents/SKILL.md`](skills/claude/skills/dispatching-parallel-agents/SKILL.md) | AgentSwarm mechanics: dispatch up to 10 parallel subagents via `{{item}}` prompt template | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/dispatching-parallel-agents/SKILL.md) | [`docs/guides/dispatching-parallel-agents.md`](docs/guides/dispatching-parallel-agents.md) |
+| [`skills/subagent-driven-development/SKILL.md`](skills/claude/skills/subagent-driven-development/SKILL.md) | Coordinator dispatch → per-task review → fix loop → integrate. One worktree per task | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/subagent-driven-development/SKILL.md) | [`docs/guides/subagent-driven-development.md`](docs/guides/subagent-driven-development.md) |
+| [`skills/finishing-a-development-branch/SKILL.md`](skills/claude/skills/finishing-a-development-branch/SKILL.md) | Push + PR creation path; merge conflicts load `resolving-merge-conflicts` | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/finishing-a-development-branch/SKILL.md) | [`docs/guides/finishing-a-development-branch.md`](docs/guides/finishing-a-development-branch.md) |
+| [`skills/verification-before-completion/SKILL.md`](skills/claude/skills/verification-before-completion/SKILL.md) | Iron Law: NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE | on-demand | [obra/superpowers](https://raw.githubusercontent.com/obra/superpowers/main/skills/verification-before-completion/SKILL.md) | [`docs/guides/verification-before-completion.md`](docs/guides/verification-before-completion.md) |
+| [`skills/pr-review/SKILL.md`](skills/claude/skills/pr-review/SKILL.md) | Validate → review loop → post ONE review (caveman-review findings) inside a worktree | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/pr-review/SKILL.md) | [`docs/guides/pr-review.md`](docs/guides/pr-review.md) |
+| [`skills/pr-resolve/SKILL.md`](skills/claude/skills/pr-resolve/SKILL.md) | Findings → fix → push → thread replies (loop until no 🔴/🟡) | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/pr-resolve/SKILL.md) | [`docs/guides/pr-resolve.md`](docs/guides/pr-resolve.md) |
+| [`skills/loops/SKILL.md`](skills/claude/skills/loops/SKILL.md) | Shell framework: render prompt template, cavemanize, drive the harness CLI (`claude -p` / `codex exec`) until DONE:/BLOCKED: | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/loops/SKILL.md) | [`docs/guides/loops.md`](docs/guides/loops.md) |
+| [`skills/creating-pull-requests/SKILL.md`](skills/claude/skills/creating-pull-requests/SKILL.md) | Size-gated PR descriptions with mandatory Conventional Commit title and AI disclosure (prose per `ste100`) | on-demand | [tdhopper/dotfiles2.0](https://raw.githubusercontent.com/tdhopper/dotfiles2.0/master/.claude/skills/creating-pull-requests/SKILL.md) | [`docs/guides/creating-pull-requests.md`](docs/guides/creating-pull-requests.md) |
+| [`skills/caveman-review/SKILL.md`](skills/claude/skills/caveman-review/SKILL.md) | Ultra-compressed code review comments: location, problem, fix — one line per finding | on-demand | [JuliusBrussee/caveman](https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills/caveman-review/SKILL.md) | [`docs/guides/caveman-review.md`](docs/guides/caveman-review.md) |
+| [`skills/ste100/SKILL.md`](skills/claude/skills/ste100/SKILL.md) | Write human-facing text in ASD-STE100 Simplified Technical English | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/ste100/SKILL.md) | [`docs/guides/ste100.md`](docs/guides/ste100.md) |
+| [`skills/caveman-commit/SKILL.md`](skills/claude/skills/caveman-commit/SKILL.md) | Ultra-compressed commit messages in Conventional Commits format | on-demand | [JuliusBrussee/caveman](https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills/caveman-commit/SKILL.md) | [`docs/guides/caveman-commit.md`](docs/guides/caveman-commit.md) |
+| [`skills/conventional-commits/SKILL.md`](skills/claude/skills/conventional-commits/SKILL.md) | Conventional Commits v1.0.0 spec — type→SemVer table | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/conventional-commits/SKILL.md) | [`docs/guides/conventional-commits.md`](docs/guides/conventional-commits.md) |
+| [`skills/use-git-identity/SKILL.md`](skills/claude/skills/use-git-identity/SKILL.md) | Set git identity (weselben/rooforge) before any commit/amend/rebase | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/use-git-identity/SKILL.md) | [`docs/guides/use-git-identity.md`](docs/guides/use-git-identity.md) |
+| [`skills/resolving-merge-conflicts/SKILL.md`](skills/claude/skills/resolving-merge-conflicts/SKILL.md) | Resolve git merge/rebase conflicts; multi-branch conflicts delegate to SDD | on-demand | [mattpocock/skills](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/resolving-merge-conflicts/SKILL.md) | [`docs/guides/resolving-merge-conflicts.md`](docs/guides/resolving-merge-conflicts.md) |
+| [`skills/12-factor-app/SKILL.md`](skills/claude/skills/12-factor-app/SKILL.md) | SaaS / cloud-native design and review against the 12-Factor methodology and modern extensions | on-demand | [12factor.net](https://12factor.net/) | [`docs/guides/12-factor-app.md`](docs/guides/12-factor-app.md) |
+| [`skills/kiss-principle/SKILL.md`](skills/claude/skills/kiss-principle/SKILL.md) | Simplicity guardrails — over-engineering, premature abstraction, accidental complexity | on-demand | [Wikipedia](https://en.wikipedia.org/wiki/KISS_principle) | [`docs/guides/kiss-principle.md`](docs/guides/kiss-principle.md) |
+| [`skills/frontend-design/SKILL.md`](skills/claude/skills/frontend-design/SKILL.md) | Distinctive, intentional visual design — typography, palette, layout, anti-templated defaults | on-demand | [anthropics/skills](https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md) | [`docs/guides/frontend-design.md`](docs/guides/frontend-design.md) |
+| [`skills/forge-tailwindcss-conventions/SKILL.md`](skills/claude/skills/forge-tailwindcss-conventions/SKILL.md) | Tailwind CSS v4 conventions — CSS-first, utility-first, class ordering, framework patterns | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-tailwindcss-conventions/SKILL.md) | [`docs/guides/forge-tailwindcss-conventions.md`](docs/guides/forge-tailwindcss-conventions.md) |
+| [`skills/forge-eu-accessibility/SKILL.md`](skills/claude/skills/forge-eu-accessibility/SKILL.md) | EU accessibility compliance — BFSG/EAA scope, WCAG 2.1 AA baseline, penalties, live verification | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-eu-accessibility/SKILL.md) | [`docs/guides/forge-eu-accessibility.md`](docs/guides/forge-eu-accessibility.md) |
+| [`skills/forge-seo/SKILL.md`](skills/claude/skills/forge-seo/SKILL.md) | SEO hub — UX/UI and Technical deep-dives (Core Web Vitals, sitemaps, structured data, rendering) | on-demand | [local](https://raw.githubusercontent.com/weselben/RooForge/main/skills/forge-seo/SKILL.md) | [`docs/guides/forge-seo.md`](docs/guides/forge-seo.md) |
 
 ---
 
@@ -352,41 +352,15 @@ Each forge step emits concrete files. The table below shows what gets written wh
 │   └── system-design/
 │       └── README.md       # system-design subfolder index
 ├── skills/
-│   ├── 12-factor-app/      # sidecar: SaaS / cloud-native conventions
-│   ├── caveman/
-│   ├── caveman-commit/
-│   ├── caveman-review/
-│   ├── conventional-commits/
-│   ├── creating-pull-requests/
-│   ├── deep-research/
-│   ├── dispatching-parallel-agents/
-│   ├── domain-modeling/
-│   ├── finishing-a-development-branch/
-│   ├── forge/                # the orchestrator
-│   ├── forge-cleanup/
-│   ├── forge-docs/
-│   ├── forge-eu-accessibility/   # sidecar: BFSG/EAA/WCAG compliance
-│   ├── forge-flow/
-│   ├── forge-init/
-│   ├── forge-seo/               # sidecar: SEO hub
-│   ├── forge-setup/             # one-shot harness adaptation
-│   ├── forge-tailwindcss-conventions/  # sidecar: Tailwind v4 conventions
-│   ├── frontend-design/         # sidecar: distinctive visual design
-│   ├── git-issue-tracker/
-│   ├── grilling/
-│   ├── kiss-principle/          # sidecar: simplicity guardrails
-│   ├── loops/
-│   ├── planning-and-task-breakdown/
-│   ├── pr-resolve/
-│   ├── pr-review/
-│   ├── prototype/
-│   ├── resolving-merge-conflicts/
-│   ├── ste100/
-│   ├── subagent-driven-development/
-│   ├── use-git-identity/
-│   ├── using-git-worktrees/
-│   ├── verification-before-completion/
-│   └── wayfinder/
+│   ├── claude/             # Claude Code tree: 54 skills + EGM plugin bundle
+│   │   ├── skills/<name>/  #   one folder per skill
+│   │   ├── plugins/egm/    #   Elephant-Goldfish Model (Claude plugin)
+│   │   └── licenses/       #   bundled upstream license texts
+│   └── codex/              # Codex tree: 54 skills + EGM plugin bundle + installer
+│       ├── skills/<name>/
+│       ├── plugins/egm/
+│       ├── install.py      # standalone installer (skills + EGM via Codex CLI)
+│       └── licenses/
 ├── src/                  # reserved
 ├── tests/                # reserved
 ├── AGENTS.md             # Local agent contract (letter style)

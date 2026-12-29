@@ -6,7 +6,7 @@ First off, thank you for your interest in this project! We appreciate the commun
 
 **We do not generally accept pull requests.** This repository maintains a carefully curated skill collection where each skill is designed to work in concert with the others. Before any PR is considered, it must go through the following process:
 
-1. **Testing** - You must thoroughly test your changes by loading the changed skill in the Kimi Code CLI (slash command `/skill:<name>`) or another harness and exercising its trigger.
+1. **Testing** - You must thoroughly test your changes by loading the changed skill in a harness session (slash command or skill picker: `/skill:<name>` on Claude Code, `$<name>` on Codex) and exercising its trigger.
 2. **Evaluation** - We evaluate whether the change actually benefits the intended workflow and orchestration pattern. Changes that introduce inconsistency, break the flow, or deviate from the design philosophy will not be accepted.
 3. **Review** - If the change passes testing and evaluation, we will review the implementation details.
 
@@ -43,7 +43,7 @@ Use descriptive feature branches with a conventional prefix:
 
 - Edit the relevant `skills/<name>/SKILL.md` (and its companion files)
 - Ensure the YAML frontmatter is valid (`name` + `description` required)
-- Load the changed skill in the Kimi Code CLI (`/skill:<name>`) or another harness and exercise its trigger within the full flow context
+- Load the changed skill in a harness session (`/skill:<name>` on Claude Code, `$<name>` on Codex) and exercise its trigger within the full flow context
 
 ### 4. Commit with Conventional Commits (Extended)
 

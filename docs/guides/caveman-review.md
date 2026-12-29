@@ -30,7 +30,7 @@ Ultra-compressed code review comments that cut noise from PR feedback while pres
 
 - `forge` — Orchestrator that invokes caveman-review in step 7 (`pr-review` posts review in this format) and step 8 (`pr-resolve` consumes its output)
 - `caveman` — Default communication mode (ultra) active every session; caveman-review follows same terseness conventions
-- `pr-review` — Runs `kimi -p` loop via `loops`, posts ONE review under authenticated identity in caveman-review format
+- `pr-review` — Drives a `claude -p` / `codex exec` loop via `loops`, posts ONE review under authenticated identity in caveman-review format
 - `pr-resolve` — Consumes `pr-review` output; one resolver per finding group in its own worktree
 
 ## Notes

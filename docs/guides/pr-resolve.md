@@ -23,12 +23,12 @@ Done when: every thread has one reply, summary comment URL exists, worktrees rem
 - `skills/pr-resolve/SKILL.md` — Main skill definition: purpose, steps, scripts table, hard rules, boundaries
 - `skills/pr-resolve/templates/resolve-loop.md` — Coordinator-side prompt template (uses `{{findings-file}}`/`{{n}}` placeholders); not directly invoked by the script
 - `skills/pr-resolve/scripts/resolve-loop.sh` — Swarm-mode driver: renders `scripts/templates/resolve-loop.md` via `cavemanize.sh`, runs `run_loop.sh` with `max_iter=5` default
-- `skills/pr-resolve/scripts/templates/resolve-loop.md` — The `kimi -p ""` payload for each resolver subagent (loads `pr-resolve`, `use-git-identity`, `conventional-commits`, `caveman-commit`, `verification-before-completion`; defines `DONE:`/`BLOCKED:` contract)
+- `skills/pr-resolve/scripts/templates/resolve-loop.md` — The `the harness CLI (headless) ""` payload for each resolver subagent (loads `pr-resolve`, `use-git-identity`, `conventional-commits`, `caveman-commit`, `verification-before-completion`; defines `DONE:`/`BLOCKED:` contract)
 
 ## See also
 
-- `pr-review` — Produces the `caveman-review` findings this skill consumes; runs in a worktree, drives `kimi -p` via `loops`
-- `loops` — Single home for all `kimi -p` iteration; provides `cavemanize.sh` and `run_loop.sh` used by `resolve-loop.sh`
+- `pr-review` — Produces the `caveman-review` findings this skill consumes; runs in a worktree, drives `the harness CLI (headless)` via `loops`
+- `loops` — Single home for all harness CLI iteration (`claude -p` / `codex exec`); provides `cavemanize.sh` and `run_loop.sh` used by `resolve-loop.sh`
 - `use-git-identity` — Sets repo-local `user.name`/`user.email` before each resolver's first commit
 - `conventional-commits` + `caveman-commit` — Commit message format for resolver commits
 - `verification-before-completion` — Runs project tests on merged result before declaring green

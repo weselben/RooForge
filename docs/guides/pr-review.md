@@ -1,6 +1,6 @@
 # pr-review
 
-Review a GitHub PR or local branch inside an isolated worktree — deterministic hard-rule validation (secret patterns, diff sanity) then a `kimi -p` review loop producing caveman-review findings. PR mode posts ONE review under the authenticated user's identity; local mode returns findings to a scratch file for the calling orchestrator's fix loop.
+Review a GitHub PR or local branch inside an isolated worktree — deterministic hard-rule validation (secret patterns, diff sanity) then a `the harness CLI (headless)` review loop producing caveman-review findings. PR mode posts ONE review under the authenticated user's identity; local mode returns findings to a scratch file for the calling orchestrator's fix loop.
 
 ## When to load
 
@@ -27,8 +27,8 @@ Review a GitHub PR or local branch inside an isolated worktree — deterministic
 
 - `skills/pr-review/SKILL.md` — Main skill definition: two-phase pipeline, two modes, hard rules, boundaries
 - `scripts/validate.sh` — Deterministic hard-rule pass: secret patterns + diff sanity on added lines only; prints `PASS:`/`FAIL:`; exits 0 always
-- `scripts/review-loop.sh` — Drives `kimi -p` loop via `loops`; renders template, runs `run_loop.sh`; supports PR mode (`owner/repo#n`) and local mode (`branch/slug`)
-- `scripts/templates/review-loop.md` — The `kimi -p ""` payload: mandatory skill loads, no-plan-mode, mode-aware diff reading, `DONE:`/`BLOCKED:` contract
+- `scripts/review-loop.sh` — Drives `the harness CLI (headless)` loop via `loops`; renders template, runs `run_loop.sh`; supports PR mode (`owner/repo#n`) and local mode (`branch/slug`)
+- `scripts/templates/review-loop.md` — The `the harness CLI (headless) ""` payload: mandatory skill loads, no-plan-mode, mode-aware diff reading, `DONE:`/`BLOCKED:` contract
 - `templates/review-loop.md` — High-level review loop description: steps 1-4 (read diff, run validate, review diff, emit contract)
 
 ## See also
@@ -38,7 +38,7 @@ Review a GitHub PR or local branch inside an isolated worktree — deterministic
 - `caveman-review` — Finding format: `<file>:L<line>: 🔴|🟡|🔵|❓ <problem>. <fix>.`; all posted text goes through `ste100`
 - `verification-before-completion` — Loaded by reviewer; verifies claimed state against actual output
 - `using-git-worktrees` — Mandatory worktree isolation; reviewer never leaves the worktree
-- `loops` — Single home for all `kimi -p` iteration (`cavemanize.sh`, `run_loop.sh`); used by `pr-review` and `pr-resolve`
+- `loops` — Single home for all harness CLI iteration (`claude -p` / `codex exec`) (`cavemanize.sh`, `run_loop.sh`); used by `pr-review` and `pr-resolve`
 - `ste100` — Public GitHub text formatting; applied to all findings in posted review
 
 ## Notes
