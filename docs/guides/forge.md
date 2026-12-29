@@ -17,7 +17,7 @@
 5. **Work** — Delegate to `subagent-driven-development` (SDD). SDD owns: worktree creation via `using-git-worktrees`, per-task subagent swarm via `dispatching-parallel-agents`, per-task review, fix loop, integration, squash-merging into the feat branch as one Conventional Commit per subagent via `git merge --squash` + `git commit`. On conflicts, load `resolving-merge-conflicts`. After squash-merge, load `forge-docs`.
 6. **PR** — Open draft PR using `creating-pull-requests` (draft mode, AI disclosure). Write PR description using `ste100`. Update after each squash commit lands.
 7. **Verify** — Load `verification-before-completion`. Run full test suite on merged feat branch. Check each subagent's claimed state against `git status` and suite result.
-8. **Review** — Run `pr-review` in PR mode (`owner/repo#n`). Runs in a worktree, drives `kimi -p` loop via `loops`, posts ONE review in `caveman-review` format.
+8. **Review** — Run `pr-review` in PR mode (`owner/repo#n`). Runs in a worktree, drives a `claude -p` / `codex exec` loop via `loops`, posts ONE review in `caveman-review` format.
 9. **Resolve findings** — `pr-resolve` consumes `pr-review` output. One resolver per finding group in its own worktree off PR head, commits under `use-git-identity`, pushes, replies in threads. Re-run `pr-review`. Loop ends when no 🔴/🟡 findings remain. On merge conflicts during push, load `resolving-merge-conflicts`.
 
 ## Files in this skill
@@ -39,11 +39,11 @@
 - `creating-pull-requests` — Opens draft PR with AI disclosure (step 6)
 - `ste100` — PR description format (step 6)
 - `verification-before-completion` — Full test suite verification on feat branch (step 7)
-- `pr-review` — Runs `kimi -p` loop via `loops`, posts review in caveman-review format (step 8)
+- `pr-review` — Drives a `claude -p` / `codex exec` loop via `loops`, posts review in caveman-review format (step 8)
 - `caveman-review` — Review comment format used by pr-review
 - `pr-resolve` — Consumes pr-review output; one resolver per finding group (step 9)
 - `use-git-identity` — Commits under correct identity for pr-resolve
-- `loops` — Single home for all `kimi -p` iteration (used by pr-review, pr-resolve)
+- `loops` — Single home for all harness CLI iteration (`claude -p` / `codex exec`) (used by pr-review, pr-resolve)
 
 ## Notes
 

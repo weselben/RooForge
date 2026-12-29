@@ -43,5 +43,5 @@ EU accessibility compliance — BFSG (German transposition of EAA Directive 2019
 
 ## Notes
 
-- The skill was rewritten for Kimi Code CLI; verification uses the harness's native `WebSearch` / `FetchURL` tools.
+- The skill uses the harness's native `WebSearch` / `FetchURL` tools for verification.
 - Framework-agnostic by design — no React/Vue/Angular/Svelte specifics.

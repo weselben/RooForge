@@ -57,7 +57,7 @@
 - `verification-before-completion` — Runs full test suite on merged feat branch (forge step 6)
 - `pr-review` / `pr-resolve` — Review/resolve loop until user merges (forge steps 7–8)
 - `dispatching-parallel-agents` — Single home for parallel subagent swarms (map charting, deep-research, SDD, conflict resolution)
-- `loops` — Single home for `kimi -p` iteration (used by pr-review, pr-resolve)
+- `loops` — Single home for harness CLI iteration (`claude -p` / `codex exec`) (used by pr-review, pr-resolve)
 
 ## Notes
 
